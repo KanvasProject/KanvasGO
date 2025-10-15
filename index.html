@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KanvasGo - AI Concept Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f7f8f9; color: #111827; }
+        
+        /* Buttons */
+        .btn-primary { background-color: #111827; color: white; transition: background-color 0.2s ease-in-out; border-radius: 0.5rem; font-weight: 500;}
+        .btn-primary:hover:not(:disabled) { background-color: #374151; }
+        .btn-primary:disabled { background-color: #9ca3af; cursor: not-allowed; }
+        .btn-secondary { background-color: #ffffff; color: #374151; transition: all 0.2s ease-in-out; border: 1px solid #d1d5db; border-radius: 0.5rem; font-weight: 500;}
+        .btn-secondary:hover { background-color: #f9fafb; border-color: #9ca3af; }
+
+        /* General Controls */
+        .control-btn.active { background-color: #111827; color: white; border-color: #111827; }
+        .concept-btn { background-color: white; border: 1px solid #e5e7eb; color: #4b5563; transition: all 0.2s ease-in-out; border-radius: 0.75rem; }
+        .concept-btn:hover { border-color: #9ca3af; }
+        .concept-btn.active { border-color: #111827; background-color: #f9fafb; box-shadow: 0 0 0 2px #111827; color: #111827; }
+        .concept-btn svg { transition: transform 0.2s ease-in-out; }
+        .concept-btn.active svg { transform: scale(1.05); color: #111827; }
+        
+        /* Image Placeholder */
+        .image-placeholder { border: 2px dashed #d1d5db; transition: all 0.3s; background-color: #ffffff; border-radius: 0.75rem;}
+        .image-placeholder:hover { border-color: #4b5563; background-color: #f9fafb; }
+        
+        /* Loader */
+        .loader { border: 3px solid #e5e7eb; border-top: 3px solid #111827; border-radius: 50%; width: 32px; height: 32px; animation: spin 0.8s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Modal */
+        .modal { transition: opacity 0.3s ease; background: rgba(247, 248, 249, 0.7); backdrop-filter: blur(8px); }
+        .modal-content { transition: transform 0.3s ease; background: white; border-radius: 1rem; box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1); border: 1px solid #e5e7eb; }
+        
+        /* Accordion */
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-in-out; }
+        .accordion-content.visible { max-height: 1500px; /* Adjust as needed */ }
+
+        /* Form Inputs */
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]:focus { outline: none; }
+        input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #e5e7eb; border-radius: 3px; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; background: #111827; border-radius: 50%; border: 2px solid white; margin-top: -6px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        textarea, input[type=text] { background-color: #ffffff; border: 1px solid #d1d5db; border-radius: 0.5rem; transition: border-color 0.2s, box-shadow 0.2s; }
+        textarea:focus, input[type=text]:focus { outline: none; border-color: #111827; box-shadow: 0 0 0 1px #111827; }
+        textarea::placeholder, input[type=text]::placeholder { color: #9ca3af; }
+        
+        /* Action Button (for result card) */
+        .action-btn { background-color: #f9fafb; color: #4b5563; transition: all 0.2s ease-in-out; border: 1px solid #e5e7eb; border-radius: 0.5rem;}
+        .action-btn:hover { background-color: #f3f4f6; color: #111827; border-color: #d1d5db; }
+
+        /* Result Card */
+        .result-card-frame { background-color: #fff; padding: 0.75rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.03), 0 2px 4px -2px rgb(0 0 0 / 0.03); border: 1px solid #e5e7eb; transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out; }
+        .result-card-frame:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05); }
+        .result-card-image-wrapper { border-radius: 0.6rem; overflow:hidden; }
+
+        /* Style Selector */
+        .style-button { border: 2px solid transparent; transition: all 0.2s ease-in-out; position: relative; overflow: hidden; border-radius: 0.5rem; }
+        .style-button.active { border-color: #111827; box-shadow: 0 0 0 2px #111827; }
+        .style-button .style-preview { transition: transform 0.3s ease; }
+        .style-button:hover .style-preview { transform: scale(1.05); }
+        .style-button .style-name { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.6); color: white; padding: 0.25rem; text-align: center; font-weight: 500; font-size: 0.75rem; line-height: 1rem; }
+    </style>
+
+<link rel="stylesheet" href="/index.css">
+<script type="importmap">
+{
+  "imports": {
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.23.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/"
+  }
+}
+</script>
+  <script type="module" crossorigin src="/assets/index-CgcnftAI.js"></script>
+</head>
+<body class="min-h-screen p-4 sm:p-6 md:p-8">
+    <div id="root"></div>
+</body>
+</html>
