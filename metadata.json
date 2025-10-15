@@ -1,0 +1,5 @@
+{
+  "name": "KanvasGo - AI Concept Generator (Backup)",
+  "description": "An AI-powered application to generate visual concepts from reference photos and detailed prompts. Users can customize styles, poses, lighting, and more to create unique images.",
+  "requestFramePermissions": []
+}
